@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure Bank Payment Gateway</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: #f6f9fc;
+            color: #333333;
+        }
+
+        /* لایه لودینگ ابتدای ورود به صفحه */
+        #page-loader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #ffffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            transition: opacity 0.5s ease;
+        }
+
+        #page-loader img {
+            width: 80px;
+            height: 80px;
+        }
+
+        /* هدر اصلی و تمام‌صفحه */
+        .global-header {
+            width: 100%;
+            background-color: #ffffff;
+            border-bottom: 1px solid #e2e8f0;
+            line-height: 0;
+        }
+
+        .global-header img {
+            width: 100%;
+            height: auto;
+            max-height: 180px;
+            object-fit: cover;
+            display: block;
+        }
+
+        /* کانتینر اصلی محتوا */
+        .gateway-layout {
+            max-width: 1100px;
+            margin: 40px auto;
+            padding: 0 20px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+        }
+
+        /* بخش فاکتور رسمی و زیبا شده */
+        .invoice-section {
+            background: #ffffff;
+            border-radius: 8px;
+            padding: 30px;
+            border: 1px solid #d8e2ef;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+        }
+
+        .invoice-section h2 {
+            font-size: 20px;
+            color: #0f172a;
+            margin-bottom: 20px;
+            border-bottom: 3px solid #ffcc00;
+            padding-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .summary-header {
+            display: flex;
+            justify-content: space-between;
+            font-weight: 700;
+            padding: 12px 0;
+            border-bottom: 2px solid #e2e8f0;
+            color: #475569;
+            font-size: 14px;
+            text-transform: uppercase;
+        }
+
+        .members-scroll {
+            max-height: 280px;
+            overflow-y: auto;
+            margin: 15px 0;
+            padding-right: 8px;
+        }
+
+        /* زیباسازی اسکرول‌بار */
+        .members-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .members-scroll::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 4px;
+        }
+        .members-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+
+        .member-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 0;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        .member-info .name {
+            font-weight: 600;
+            color: #1e293b;
+            font-size: 14px;
+            display: block;
+        }
+
+        .member-info .dob {
+            font-size: 12px;
+            color: #64748b;
+            margin-top: 4px;
+            background: #f8fafc;
+            padding: 2px 6px;
+            border-radius: 4px;
+            display: inline-block;
+        }
+
+        .fee-tag {
+            background: #fef3c7;
+            color: #92400e;
+            padding: 6px 10px;
+            border-radius: 4px;
+            font-size: 13px;
+            font-weight: 700;
+            border: 1px solid #fde68a;
+        }
+
+        .total-box {
+            background: #fffbeb;
+            border: 1px solid #fef3c7;
+            padding: 22px;
+            border-radius: 6px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 25px;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.02);
+        }
+
+        .total-box span {
+            font-size: 15px;
+            font-weight: 700;
+            color: #475569;
+        }
+
+        .total-box strong {
+            font-size: 28px;
+            color: #0f172a;
+            font-weight: 800;
+        }
+
+        /* بخش سمت راست (فرم و پروسس پرداخت) */
+        .payment-section {
+            background: #ffffff;
+            border-radius: 8px;
+            padding: 30px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+            height: fit-content;
+            position: relative;
+            min-height: 420px;
+        }
+
+        .payment-section h2 {
+            font-size: 20px;
+            color: #1a202c;
+            margin-bottom: 20px;
+        }
+
+        /* بخش انتخاب تصویری کارت‌ها (فقط مسترکارت و امکس) */
+        .card-selector-container {
+            margin-bottom: 25px;
+        }
+
+        .card-selector-container label {
+            display: block;
+            font-size: 13px;
+            color: #4a5568;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .card-brands-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        .card-option {
+            border: 2px solid #e2e8f0;
+            border-radius: 6px;
+            padding: 10px;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #ffffff;
+            transition: all 0.2s ease;
+        }
+
+        .card-option img {
+            max-width: 100%;
+            height: 32px;
+            object-fit: contain;
+        }
+
+        .card-option.selected {
+            border-color: #ffcc00;
+            background-color: #fffdf5;
+            box-shadow: 0 0 0 2px rgba(255, 204, 0, 0.2);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            color: #4a5568;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 14px;
+            border: 1px solid #cbd5e0;
+            border-radius: 6px;
+            font-size: 16px;
+            outline: none;
+            transition: all 0.2s;
+        }
+
+        .form-group input:focus {
+            border-color: #ffcc00;
+            box-shadow: 0 0 0 3px rgba(255, 204, 0, 0.25);
+        }
+
+        .form-row {
+            display: flex;
+            gap: 15px;
+        }
+
+        .form-row .form-group {
+            flex: 1;
+        }
+
+        .btn-pay {
+            width: 100%;
+            background: #ffcc00;
+            color: #1a202c;
+            border: none;
+            padding: 16px;
+            font-size: 16px;
+            font-weight: 700;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn-pay:hover {
+            background: #e6b800;
+        }
+
+        /* باکس وضعیت پروسس ۳۰ ثانیه‌ای پرداخت */
+        #processing-block {
+            display: none;
+            text-align: center;
+            padding: 40px 10px;
+        }
+
+        #processing-block img {
+            width: 70px;
+            height: 70px;
+            margin-bottom: 20px;
+        }
+
+        #processing-block p {
+            font-size: 16px;
+            font-weight: 600;
+            color: #4a5568;
+        }
+
+        /* باکس نهایی موفقیت و دکمه دانلود مدرک */
+        #success-block {
+            display: none;
+            text-align: center;
+            padding: 30px 10px;
+            animation: fadeIn 0.5s ease forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .success-icon {
+            color: #22c55e;
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+
+        .success-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 10px;
+        }
+
+        .success-text {
+            font-size: 14px;
+            color: #64748b;
+            margin-bottom: 25px;
+        }
+
+        .btn-download {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: #22c55e;
+            color: #ffffff;
+            text-decoration: none;
+            padding: 14px 28px;
+            font-size: 15px;
+            font-weight: 700;
+            border-radius: 6px;
+            transition: background 0.2s;
+            box-shadow: 0 4px 12px rgba(34, 197, 94, 0.2);
+        }
+
+        .btn-download:hover {
+            background: #16a34a;
+        }
+
+        .secure-footer {
+            text-align: center;
+            margin-top: 25px;
+            font-size: 13px;
+            color: #a0aec0;
+        }
+
+        @media (max-width: 768px) {
+            .gateway-layout {
+                grid-template-columns: 1fr;
+                margin: 15px auto;
+                gap: 20px;
+            }
+            .global-header img {
+                max-height: 100px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<!-- لایه لودینگ بارگذاری اولیه صفحه -->
+<div id="page-loader">
+    <img src="https://i.gifer.com/ZKZg.gif" alt="Loading...">
+</div>
+
+<!-- هدر اصلی تمام‌صفحه -->
+<header class="global-header">
+    <img src="header.png" alt="Bank Payment Gateway Banner">
+</header>
+
+<main class="gateway-layout">
+    
+    <!-- بخش چپ: جزئیات فاکتور رسمی شرکتی (Australia humanitarian visa payments details) -->
+    <section class="invoice-section">
+        <h2>Corporate Invoice Details</h2>
+        <div class="summary-header">
+            <span>Description / Members</span>
+            <span>Amount</span>
+        </div>
+        
+        <div class="members-scroll">
+            <div class="member-row">
+                <div class="member-info">
+                    <span class="name">Faramoz KHURASAN POOR</span>
+                    <span class="dob">DOB: 27 June 1974</span>
+                </div>
+                <div class="fee-tag">$35.00 AUD</div>
+            </div>
+            <div class="member-row">
+                <div class="member-info">
+                    <span class="name">Kianosh KHURASAN POOR</span>
+                    <span class="dob">DOB: 19 November 2013</span>
+                </div>
+                <div class="fee-tag">$35.00 AUD</div>
+            </div>
+            <div class="member-row">
+                <div class="member-info">
+                    <span class="name">Tahmina KHURASAN POOR</span>
+                    <span class="dob">DOB: 19 June 2015</span>
+                </div>
+                <div class="fee-tag">$35.00 AUD</div>
+            </div>
+            <div class="member-row">
+                <div class="member-info">
+                    <span class="name">Kambiz KHURASAN POOR</span>
+                    <span class="dob">DOB: 02 January 2020</span>
+                </div>
+                <div class="fee-tag">$35.00 AUD</div>
+            </div>
+            <div class="member-row">
+                <div class="member-info">
+                    <span class="name">Anahita KHURASAN POOR</span>
+                    <span class="dob">DOB: 05 July 1985</span>
+                </div>
+                <div class="fee-tag">$35.00 AUD</div>
+            </div>
+            <div class="member-row">
+                <div class="member-info">
+                    <span class="name">Amina KHURASAN POOR</span>
+                    <span class="dob">DOB: 28 December 2011</span>
+                </div>
+                <div class="fee-tag">$35.00 AUD</div>
+            </div>
+            <div class="member-row">
+                <div class="member-info">
+                    <span class="name">Arezo KHURASAN POOR</span>
+                    <span class="dob">DOB: 19 June 2012</span>
+                </div>
+                <div class="fee-tag">$35.00 AUD</div>
+            </div>
+            <div class="member-row">
+                <div class="member-info">
+                    <span class="name">Nilofar KHURASAN POOR</span>
+                    <span class="dob">DOB: 03 July 2017</span>
+                </div>
+                <div class="fee-tag">$35.00 AUD</div>
+            </div>
+        </div>
+
+        <div class="total-box">
+            <span>Total Payable Amount:</span>
+            <strong>$280.00 AUD</strong>
+        </div>
+    </section>
+
+    <!-- بخش راست: پورتال فرم و پروسس نهایی پرداخت -->
+    <section class="payment-section">
+        
+        <!-- ۱. فرم اصلی ورود اطلاعات کارت بانکی -->
+        <div id="form-block">
+            <h2>Secure Card Payment</h2>
+            
+            <div class="card-selector-container">
+                <label>Select Payment Method</label>
+                <div class="card-brands-grid">
+                    <div class="card-option selected" onclick="selectCard(this, 'Mastercard')">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/a/a4/Mastercard_2019_logo.svg" alt="Mastercard">
+                    </div>
+                    <div class="card-option" onclick="selectCard(this, 'Amex')">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/f/fa/American_Express_logo_%282018%29.svg" alt="Amex">
+                    </div>
+                </div>
+            </div>
+
+            <form id="paymentForm" onsubmit="startRealPaymentSimulation(event)">
+                <input type="hidden" id="selectedCardType" value="Mastercard">
+
+                <div class="form-group">
+                    <label for="cardHolder">Cardholder Name</label>
+                    <input type="text" id="cardHolder" placeholder="e.g. John Citizen" required autocomplete="cc-name">
+                </div>
+
+                <div class="form-group">
+                    <label for="cardNumber">Card Number</label>
+                    <input type="text" id="cardNumber" placeholder="5xxx xxxx xxxx xxxx" maxlength="19" required autocomplete="cc-number">
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="cardExpiry">Expiry Date</label>
+                        <input type="text" id="cardExpiry" placeholder="MM/YY" maxlength="5" required autocomplete="cc-exp">
+                    </div>
+                    <div class="form-group">
+                        <label for="cardCvv">CVV / CVC</label>
+                        <input type="password" id="cardCvv" placeholder="•••" maxlength="3" required autocomplete="cc-csc">
+                    </div>
+                </div>
+
+                <button type="submit" id="submitBtn" class="btn-pay">
+                    Proceed Secure Payment ($280.00 AUD)
+                </button>
+            </form>
+        </div>
+
+        <!-- ۲. باکس پروسس لودینگ ۳۰ ثانیه‌ای پس از فشردن دکمه پرداخت -->
+        <div id="processing-block">
+            <img src="https://i.gifer.com/ZKZg.gif" alt="Processing...">
+            <p>Processing transaction via secure network... Please do not refresh or close this window.</p>
+        </div>
+
+        <!-- ۳. باکس موفقیت و دکمه رسمی دانلود فایل PDF بعد از ۳۰ ثانیه -->
+        <div id="success-block">
+            <div class="success-icon">✓</div>
+            <div class="success-title">Payment Authorized Successfully</div>
+            <div class="success-text">Your group payment of $280.00 AUD has been cleared. You can now download your official statement below.</div>
+            <a href="https://github.io/meta/documentapplication.pdf" target="_blank" class="btn-download">
+                📥 Download Application PDF
+            </a>
+        </div>
+
+        <div class="secure-footer">
+            🔒 256-bit Bank Grade Encryption Protected
+        </div>
+    </section>
+
+</main>
+
+<script>
+    // شبیه‌سازی لودینگ صفحه در زمان بارگذاری ابتدایی ورود
+    window.addEventListener('load', function() {
+        const loader = document.getElementById('page-loader');
+        setTimeout(() => {
+            loader.style.opacity = '0';
+            setTimeout(() => { loader.style.display = 'none'; }, 500);
+        }, 2000);
+    });
+
+    // مدیریت تعویض کارت‌ها
+    function selectCard(element, cardType) {
+        const options = document.querySelectorAll('.card-option');
+        options.forEach(opt => opt.classList.remove('selected'));
+        element.classList.add('selected');
+        document.getElementById('selectedCardType').value = cardType;
+        
+        const cardInput = document.getElementById('cardNumber');
+        if (cardType === 'Amex') {
+            cardInput.placeholder = '3xxx xxxxxx xxxxx';
+        } else {
+            cardInput.placeholder = '5xxx xxxx xxxx xxxx';
+        }
+    }
+
+    // فرمت شماره کارت
+    document.getElementById('cardNumber').addEventListener('input', function (e) {
+        let val = e.target.value.replace(/\s+/g, '').replace(/[^0-9]/gi, '');
+        let matches = val.match(/\d{4,16}/g);
+        let match = matches && matches[0] || '';
+        let parts = [];
+        for (let i = 0, len = match.length; i < len; i += 4) {
+            parts.push(match.substring(i, i + 4));
+        }
+        e.target.value = parts.length > 0 ? parts.join(' ') : val;
+    });
+
+    // فرمت تاریخ انقضا
+    document.getElementById('cardExpiry').addEventListener('input', function (e) {
+        let val = e.target.value.replace(/\s+/g, '').replace(/[^0-9]/gi, '');
+        if (val.length >= 2) {
+            e.target.value = val.substring(0, 2) + '/' + val.substring(2, 4);
+        } else {
+            e.target.value = val;
+        }
+    });
+
+    // محدودیت CVV
+    document.getElementById('cardCvv').addEventListener('input', function (e) {
+        e.target.value = e.target.value.replace(/[^0-9]/gi, '');
+    });
+
+    // شبیه‌سازی پرداخت ۳۰ ثانیه‌ای و ظهور دکمه دانلود فایل
+    function startRealPaymentSimulation(event) {
+        event.preventDefault();
+        
+        const num = document.getElementById('cardNumber').value.replace(/\s/g, '');
+        if (num.length < 15) {
+            alert('Please enter a valid card number.');
+            return;
+        }
+
+        const formBlock = document.getElementById('form-block');
+        const processingBlock = document.getElementById('processing-block');
+        const successBlock = document.getElementById('success-block');
+
+        // مخفی کردن فرم و باز شدن لودینگ
+        formBlock.style.display = 'none';
+        processingBlock.style.display = 'block';
+
+        // ایجاد چرخه انتظار دقیقاً ۳۰ ثانیه‌ای (30000 میلی‌ثانیه)
+        setTimeout(() => {
+            // پنهان کردن لودینگ و نمایش باکس دانلود نهایی مدرک
+            processingBlock.style.display = 'none';
+            successBlock.style.display = 'block';
+        }, 30000); 
+    }
+</script>
+
+</body>
+</html>
